@@ -1,0 +1,17 @@
+langgraph
+langchain
+langchain-groq
+python-dotenv
+pydantic
+ipykernel
+streamlit
+langgraph-checkpoint-sqlite
+exa-py
+langchain-community
+# for loading pdf documents
+pypdf 
+# local embedding storage
+faiss-cpu
+langchain-text-splitters
+# for embeddings 
+sentence-transformers

@@ -1,0 +1,28 @@
+# --- Secrets & Environment Variables ---
+.env
+.env.*
+!.env.example
+credentials.json
+
+# --- LangGraph / LangChain Local State & Persistence ---
+.langgraph_api/
+*.sqlite
+*.sqlite3
+*.db
+checkpoints/
+
+# --- Python Environments & Bytecode ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.python-version
+__pypackages__/
+
+# --- IDEs & OS Files ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
