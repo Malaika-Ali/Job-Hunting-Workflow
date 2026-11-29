@@ -4,6 +4,12 @@
 !.env.example
 credentials.json
 
+# Ignore all files inside uploaded_resumes
+agent/uploaded_resumes/*
+
+# Keep the folder in Git using its placeholder
+!agent/uploaded_resumes/.gitkeep
+
 # --- LangGraph / LangChain Local State & Persistence ---
 .langgraph_api/
 *.sqlite

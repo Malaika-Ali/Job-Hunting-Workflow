@@ -4,33 +4,62 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from utils.state import JobSearchState
-from utils.nodes import job_search,remove_duplicate_jobs
-
+from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis
+from utils.resume import load_resume_variants
 
 graph=StateGraph(JobSearchState)
 graph.add_node('job_search', job_search)
 graph.add_node('remove_duplicate_jobs', remove_duplicate_jobs)
 # graph.add_node('recent_job_checker', recent_job_checker)
+graph.add_node('resume_analysis', resume_analysis)
 
 graph.add_edge(START, 'job_search')
 graph.add_edge('job_search', 'remove_duplicate_jobs')
-graph.add_edge('remove_duplicate_jobs', END)
+graph.add_edge('remove_duplicate_jobs', 'resume_analysis')
+graph.add_edge('resume_analysis', END)
 
 workflow=graph.compile()
 # print(workflow)
 
-
+resume_variants = load_resume_variants()
 
 initial_state={
-    'job_title': 'Agentic AI Engineer',
+    'job_title': 'Software Engineer',
     'job_mode': 'onsite',
     'city': 'karachi',
     'country': 'pakistan',
     'experience': 0,
     'experience_level': 'internship',
-    # 'skills': ['Python','LangC', 'Nodejs', 'MongoDB', 'Expressjs', 'PostgreSQL', 'AI Integration', 'Authentication']
-    'skills': ['Python','LangChain', 'LangGraph', 'n8n']
+    'skills': ['Python','Reactjs', 'Nodejs', 'MongoDB', 'Expressjs', 'PostgreSQL', 'AI Integration', 'Authentication'],
+    "resume_variants": resume_variants,
+    # 'skills': ['Python','LangChain', 'LangGraph', 'n8n'],
+    
+  
 }
 
 result=workflow.invoke(initial_state)
-print(result)
+# print(result)
+# count=1
+# for r in result.content:
+#     print("Here's job No: ", count)
+#     print(r)
+#     print("\n\n")
+# print(type (result))
+# print(result.keys)
+count=1
+jobs=result['final_jobsList']
+for j in jobs:
+    print("Reading Job #",count)
+    print(j)
+    count+=1
+    print("\n\n")
+# print(result['final_jobsList'])
+# Now printing the resume analyses results
+print("Now printing the resume analyses results")
+analyses=result['resume_analyses']
+count2=1
+for a in analyses:
+    print("the analyses for job #", count2)
+    print(a)
+    count2+=1
+    print("\n\n")

@@ -65,7 +65,7 @@ def search_jobs(
     results = exa.search(
         query,
         type="auto",
-        num_results=8,
+        num_results=4,
         start_published_date=cutoff_date,
         contents={"highlights": True},
     )
@@ -84,7 +84,7 @@ def search_jobs(
             job_url=result.url,
             published_date=result.published_date,
             description=" ".join(result.highlights or []),
-            application_status="unverified",
+            # application_status="unverified",
             company=result.author
         )
         # jobs.append({
