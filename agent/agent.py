@@ -4,7 +4,7 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from utils.state import JobSearchState
-from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis
+from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection
 from utils.resume import load_resume_variants
 
 graph=StateGraph(JobSearchState)
@@ -12,11 +12,13 @@ graph.add_node('job_search', job_search)
 graph.add_node('remove_duplicate_jobs', remove_duplicate_jobs)
 # graph.add_node('recent_job_checker', recent_job_checker)
 graph.add_node('resume_analysis', resume_analysis)
+graph.add_node('application_method_detection', application_method_detection)
 
 graph.add_edge(START, 'job_search')
 graph.add_edge('job_search', 'remove_duplicate_jobs')
 graph.add_edge('remove_duplicate_jobs', 'resume_analysis')
-graph.add_edge('resume_analysis', END)
+graph.add_edge('resume_analysis', 'application_method_detection')
+graph.add_edge('application_method_detection', END)
 
 workflow=graph.compile()
 # print(workflow)

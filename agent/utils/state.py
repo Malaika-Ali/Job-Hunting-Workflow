@@ -3,6 +3,19 @@ from pydantic import BaseModel, Field
 
 from datetime import datetime, timedelta, timezone
 
+class ApplicationDetails(BaseModel):
+    application_method: Literal[
+        "email",
+        "job_board",
+        "company_website",
+        "unknown"
+    ]= "unknown"
+
+    application_email: Optional[str] = None
+    application_url: Optional[str] = None
+    instructions: Optional[str] = None
+    evidence: Optional[str] = None
+
 class JobItem(BaseModel):
     jobTitle: str
     company: Optional[str] = None
@@ -28,7 +41,9 @@ class JobItem(BaseModel):
 
     job_url: str
     description: Optional[str] = None
-
+    application_details: ApplicationDetails = Field(
+        default_factory=ApplicationDetails
+    )
     # Validation information
     # is_duplicate: bool = False
     # preference_match: bool = False
@@ -85,3 +100,5 @@ class JobSearchState(TypedDict):
 
     resume_variants: dict[str, dict]
     resume_analyses: list[ResumeAnalysis]
+
+

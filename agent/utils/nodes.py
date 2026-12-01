@@ -1,7 +1,8 @@
-from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion
+from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails
 from .tools import search_jobs
 from .llm import llm
 from .resume import select_resume_role
+import re
 
 
 def job_search(state: JobSearchState) -> dict:
@@ -169,3 +170,178 @@ Return only the requested structured output.
     return {
         "resume_analyses": analyses
     }
+
+application_detector = llm.with_structured_output(
+    ApplicationDetails,
+    method="json_schema",
+    strict=False
+)
+
+# def application_method_detection(state: JobSearchState):
+
+#     jobs = state["final_jobsList"]
+
+#     for job in jobs:
+
+#         prompt = f"""
+#         Analyze the following job information and determine
+#         how the candidate should apply.
+
+#         Job title: {job.jobTitle}
+#         Company: {job.company}
+#         Job description: {job.description or "Not provided"}
+
+#        Identify whether the application method is:
+#         - email
+#         - job_board
+#         - company_website
+#         - unknown
+
+#         Rules:
+#         1. Only identify email if an email address is
+#            explicitly provided in the job information.
+#         2. Never invent or guess an email address.
+#         3. Only extract an application URL if explicitly
+#            provided as an application link.
+#         4. If instructions are unclear or unavailable,
+#            return unknown.
+#         5. Include the exact evidence supporting your decision.
+#         """
+
+#         try:
+#             details = application_detector.invoke(prompt)
+
+#             job.application_details = details
+
+#             # print(
+#             #     f"{job.jobTitle}: "
+#             #     f"{details.application_method}"
+#             # )
+
+#         except Exception as e:
+#             print(f"Job Application Method Detection failed: {e}")
+
+#     return {"final_jobsList": jobs}
+
+def detect_email_application(description):
+
+    if not description:
+        return None
+
+    # Find email addresses in the job description
+    emails = re.findall(
+        r'[\w.+-]+@[\w-]+\.[\w.-]+',
+        description
+    )
+
+    if not emails:
+        return None
+
+    application_keywords = [
+        "apply",
+        "application",
+        "applications",
+        "send your resume",
+        "send your cv",
+        "email",
+        "email your",
+        "to apply",
+        "submit your"
+    ]
+
+    for email in emails:
+
+        email_position = description.lower().find(email.lower())
+
+        # Examine the text surrounding the email address
+        context = description[
+            max(0, email_position - 150):
+            email_position + len(email) + 150
+        ].lower()
+
+        if any(keyword in context for keyword in application_keywords):
+
+            return ApplicationDetails(
+                application_method="email",
+                application_email=email,
+                instructions=context.strip(),
+                evidence=f"Email address found in job description: {email}"
+            )
+
+    return None
+
+def application_method_detection(state: JobSearchState):
+
+    jobs = state["final_jobsList"]
+
+    for job in jobs:
+
+        print(f"\nDetecting application method: {job.jobTitle}")
+
+        # Step 1: Check for an explicit email application
+        # email_details = detect_email_application(job.description)
+
+        # if email_details:
+        #     job.application_details = email_details
+
+        #     print("Application method: Email")
+        #     print(f"Application email: {email_details.application_email}")
+
+        #     continue
+
+        # Step 2: If no explicit email instruction is found,
+        # use the LLM to identify other application methods.
+
+        prompt = f"""
+        Identify the application method for this job.
+
+        JOB TITLE:
+        {job.jobTitle}
+
+        COMPANY:
+        {job.company}
+
+        JOB DESCRIPTION:
+        {job.description or "Not provided"}
+
+        JOB URL:
+        {job.job_url}
+
+        Possible methods:
+        - email
+        - job_board
+        - company_website
+        - unknown
+
+        Important rules:
+
+        1. Prioritize explicit instructions from the employer.
+        2. If the employer explicitly asks candidates to email
+           their resume, classify the method as email.
+        3. If multiple application methods are explicitly offered,
+           prefer email when a direct employer application email
+           is provided.
+        4. Do not confuse an aggregator's instructions with
+           the employer's original instructions.
+        5. Never invent email addresses or URLs.
+        6. If the method cannot be established, return unknown.
+        7. Include evidence supporting your classification.
+        """
+
+        try:
+            details = application_detector.invoke(prompt)
+
+            job.application_details = details
+
+            print(
+                f"Application method: {details.application_method}"
+            )
+
+        except Exception as e:
+            print(f"Detection failed: {e}")
+
+            job.application_details = ApplicationDetails(
+                application_method="unknown"
+            )
+
+    return {"final_jobsList": jobs}
