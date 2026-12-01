@@ -9,12 +9,34 @@ class ApplicationDetails(BaseModel):
         "job_board",
         "company_website",
         "unknown"
-    ]= "unknown"
+    ]= Field(
+        default="unknown",
+        description=(
+            """The primary method candidates are explicitly 
+            instructed to use when applying. If they are 
+            told to email their CV or resume, return email."""
+        )
+    )
 
-    application_email: Optional[str] = None
-    application_url: Optional[str] = None
-    instructions: Optional[str] = None
-    evidence: Optional[str] = None
+    application_email: Optional[str] = Field(
+        default=None,
+        description=(
+            "The exact recipient email address specified "
+            "for submitting a job application."
+        )
+    )
+    application_url: Optional[str] = Field(
+        default=None,
+        description="The URL candidates are instructed to use to apply."
+    )
+    instructions: Optional[str] = Field(
+        default=None,
+        description="The application instructions from the job description."
+    )
+    evidence: Optional[str] = Field(
+        default=None,
+        description="Exact text from the job description supporting the decision."
+    )
 
 class JobItem(BaseModel):
     jobTitle: str

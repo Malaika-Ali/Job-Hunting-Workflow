@@ -292,41 +292,97 @@ def application_method_detection(state: JobSearchState):
         # Step 2: If no explicit email instruction is found,
         # use the LLM to identify other application methods.
 
+        # prompt = f"""
+        # Identify the application method for this job.
+
+        # JOB TITLE:
+        # {job.jobTitle}
+
+        # COMPANY:
+        # {job.company}
+
+        # JOB DESCRIPTION:
+        # {job.description or "Not provided"}
+
+        # JOB URL:
+        # {job.job_url}
+
+        # Possible methods:
+        # - email
+        # - job_board
+        # - company_website
+        # - unknown
+
+        # Important rules:
+
+        # 1. Prioritize explicit instructions from the employer.
+        # 2. If the employer explicitly asks candidates to email
+        #    their resume, classify the method as email.
+        # 3. If multiple application methods are explicitly offered,
+        #    prefer email when a direct employer application email
+        #    is provided.
+        # 4. Do not confuse an aggregator's instructions with
+        #    the employer's original instructions.
+        # 5. Never invent email addresses or URLs.
+        # 6. If the method cannot be established, return unknown.
+        # 7. Include evidence supporting your classification.
+        # """
         prompt = f"""
-        Identify the application method for this job.
+Identify how candidates should apply for this job.
 
-        JOB TITLE:
-        {job.jobTitle}
+JOB TITLE:
+{job.jobTitle}
 
-        COMPANY:
-        {job.company}
+COMPANY METADATA:
+{job.company}
 
-        JOB DESCRIPTION:
-        {job.description or "Not provided"}
+JOB DESCRIPTION:
+{job.description or "Not provided"}
 
-        JOB URL:
-        {job.job_url}
+JOB URL:
+{job.job_url}
 
-        Possible methods:
-        - email
-        - job_board
-        - company_website
-        - unknown
+Possible methods:
+- email
+- job_board
+- company_website
+- unknown
 
-        Important rules:
+Rules:
 
-        1. Prioritize explicit instructions from the employer.
-        2. If the employer explicitly asks candidates to email
-           their resume, classify the method as email.
-        3. If multiple application methods are explicitly offered,
-           prefer email when a direct employer application email
-           is provided.
-        4. Do not confuse an aggregator's instructions with
-           the employer's original instructions.
-        5. Never invent email addresses or URLs.
-        6. If the method cannot be established, return unknown.
-        7. Include evidence supporting your classification.
-        """
+1. Carefully examine the entire job description,
+   especially sections titled "How to apply",
+   "Application Process", or "How to Apply".
+
+2. If candidates are explicitly instructed to email
+   their CV, resume, or application to an email address,
+   classify the method as email.
+
+3. Extract the exact email address and application
+   instructions from the description.
+
+4. The company name mentioned inside the job description
+   takes priority over company metadata, which might
+   contain the job author's or publisher's name.
+
+5. A job aggregator can republish genuine employer
+   application instructions. Do not reject an explicit
+   employer email instruction merely because the job
+   was found on an aggregator website.
+
+6. If multiple methods are explicitly offered, prefer
+   direct employer email when available.
+
+7. Do not interpret an email address mentioned only
+   as general contact information as an application method.
+
+8. Never invent email addresses, URLs, or instructions.
+
+9. Return unknown only when the application method
+   cannot be established from the available evidence.
+
+10. Include the exact text supporting your decision.
+"""
 
         try:
             details = application_detector.invoke(prompt)
@@ -334,7 +390,7 @@ def application_method_detection(state: JobSearchState):
             job.application_details = details
 
             print(
-                f"Application method: {details.application_method}"
+                f"Application method before setting the Application Detaisl state: {details.application_method} and {details.application_email}"
             )
 
         except Exception as e:
