@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 credentials.json
+# Credentials and secrets
+client_secret.json
+*client_secret*.json
 
 # Ignore all files inside uploaded_resumes
 agent/uploaded_resumes/*

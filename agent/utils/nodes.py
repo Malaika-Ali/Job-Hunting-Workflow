@@ -1,9 +1,13 @@
-from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails
+from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails
 from .tools import search_jobs
 from .llm import llm
 from .resume import select_resume_role
 import re
+from typing import Literal
+from pathlib import Path
 
+# using Send API for dynamic routing to the nodes in the application method method check condition
+from langgraph.types import Send
 
 def job_search(state: JobSearchState) -> dict:
 
@@ -46,26 +50,43 @@ def remove_duplicate_jobs(state: JobSearchState) -> dict:
     }
 
   
+# Select the suitable resume out of the resumes stored in uploaded_resumes folder
+def select_resume(state: JobSearchState)-> dict:
+    resume_variants = state['resume_variants']
+    jobs = state["final_jobsList"]
 
-# def recent_job_checker(
-#     published_date: str,
-#     days: int = 20
-# ) -> bool:
+    for job in jobs:
 
-#     if not published_date:
-#         return False
+        # Determine which resume variant is suitable
+        selected_role = select_resume_role(job)
 
-#     try:
-#         published = datetime.fromisoformat(
-#             published_date.replace("Z", "+00:00")
-#         )
+        # Retrieve the selected resume
+        selected_resume = resume_variants[selected_role]
+        # print("The type of selected resume is: ", type(selected_resume))
 
-#         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        resume_text = selected_resume["text"]
+        resume_path= selected_resume["file_path"]
 
-#         return cutoff <= published <= datetime.now(timezone.utc)
+        details={
+             "selected_resume" : selected_resume,
+             "selected_resume_text": resume_text,
+             "selected_resume_path": resume_path
+        }
 
-#     except (ValueError, TypeError):
-#         return False
+        job.selected_resume_details=SelectedResumeDetails(
+         selected_resume = selected_resume["filename"],
+         selected_resume_text= selected_resume["text"],
+         selected_resume_path= selected_resume["file_path"]
+        )
+
+        print("The selected resume details for", job.jobTitle, "is", selected_resume)
+        print("\n\n")
+        print("The resulting selected resume details object for", job.jobTitle, "is", job.selected_resume_details)
+
+        return {"final_jobsList": jobs}
+
+
+
 resume_analyzer = llm.with_structured_output(
     ResumeAnalysis,
     method="json_schema",
@@ -73,25 +94,28 @@ resume_analyzer = llm.with_structured_output(
 )
 def resume_analysis(state: JobSearchState) -> dict:
 
-    resume_variants = state['resume_variants']
+    # resume_variants = state['resume_variants']
     jobs = state["final_jobsList"]
 
     analyses = []
 
     for job in jobs:
 
-        # Step 1: Determine which resume variant is suitable
-        selected_role = select_resume_role(job)
+        # selected_resume = state['final_jobsList'].selected_resume_details.selected_resume
 
-        # Step 2: Retrieve the selected resume
-        selected_resume = resume_variants[selected_role]
+        selected_resume = job.selected_resume_details.selected_resume
 
-        resume_text = selected_resume["text"]
+        # resume_text = state['final_jobsList'].selected_resume_details.selected_resume_text 
+        
+        
+        resume_text = job.selected_resume_details.selected_resume_text
+
+       
 
         # print(f"Analyzing: {job.jobTitle}")
         # print(f"Selected resume: {selected_resume['filename']}")
 
-        # Step 3: Compare the selected resume with the job
+    # Compare the selected resume with the job
         prompt = f"""
 You are an expert resume analyst.
 
@@ -151,15 +175,15 @@ Return only the requested structured output.
                 "analysis": analysis
             })
 
-            print("Analysis completed successfully!")
+            # print("Analysis completed successfully!")
 
         except Exception as e:
-            print(f"Analysis failed for: {job.jobTitle}")
-            print(f"Error: {e}")
+            # print(f"Analysis failed for: {job.jobTitle}")
+            # print(f"Error: {e}")
             analyses.append({
         "job_title": job.jobTitle,
         "job_url": job.job_url,
-        "selected_resume": selected_resume["filename"],
+        "selected_resume": selected_resume,
         "analysis": None,
         "error": str(e)
     })
@@ -176,52 +200,6 @@ application_detector = llm.with_structured_output(
     method="json_schema",
     strict=False
 )
-
-# def application_method_detection(state: JobSearchState):
-
-#     jobs = state["final_jobsList"]
-
-#     for job in jobs:
-
-#         prompt = f"""
-#         Analyze the following job information and determine
-#         how the candidate should apply.
-
-#         Job title: {job.jobTitle}
-#         Company: {job.company}
-#         Job description: {job.description or "Not provided"}
-
-#        Identify whether the application method is:
-#         - email
-#         - job_board
-#         - company_website
-#         - unknown
-
-#         Rules:
-#         1. Only identify email if an email address is
-#            explicitly provided in the job information.
-#         2. Never invent or guess an email address.
-#         3. Only extract an application URL if explicitly
-#            provided as an application link.
-#         4. If instructions are unclear or unavailable,
-#            return unknown.
-#         5. Include the exact evidence supporting your decision.
-#         """
-
-#         try:
-#             details = application_detector.invoke(prompt)
-
-#             job.application_details = details
-
-#             # print(
-#             #     f"{job.jobTitle}: "
-#             #     f"{details.application_method}"
-#             # )
-
-#         except Exception as e:
-#             print(f"Job Application Method Detection failed: {e}")
-
-#     return {"final_jobsList": jobs}
 
 def detect_email_application(description):
 
@@ -275,58 +253,6 @@ def application_method_detection(state: JobSearchState):
     jobs = state["final_jobsList"]
 
     for job in jobs:
-
-        print(f"\nDetecting application method: {job.jobTitle}")
-
-        # Step 1: Check for an explicit email application
-        # email_details = detect_email_application(job.description)
-
-        # if email_details:
-        #     job.application_details = email_details
-
-        #     print("Application method: Email")
-        #     print(f"Application email: {email_details.application_email}")
-
-        #     continue
-
-        # Step 2: If no explicit email instruction is found,
-        # use the LLM to identify other application methods.
-
-        # prompt = f"""
-        # Identify the application method for this job.
-
-        # JOB TITLE:
-        # {job.jobTitle}
-
-        # COMPANY:
-        # {job.company}
-
-        # JOB DESCRIPTION:
-        # {job.description or "Not provided"}
-
-        # JOB URL:
-        # {job.job_url}
-
-        # Possible methods:
-        # - email
-        # - job_board
-        # - company_website
-        # - unknown
-
-        # Important rules:
-
-        # 1. Prioritize explicit instructions from the employer.
-        # 2. If the employer explicitly asks candidates to email
-        #    their resume, classify the method as email.
-        # 3. If multiple application methods are explicitly offered,
-        #    prefer email when a direct employer application email
-        #    is provided.
-        # 4. Do not confuse an aggregator's instructions with
-        #    the employer's original instructions.
-        # 5. Never invent email addresses or URLs.
-        # 6. If the method cannot be established, return unknown.
-        # 7. Include evidence supporting your classification.
-        # """
         prompt = f"""
 Identify how candidates should apply for this job.
 
@@ -389,15 +315,100 @@ Rules:
 
             job.application_details = details
 
-            print(
-                f"Application method before setting the Application Detaisl state: {details.application_method} and {details.application_email}"
-            )
+            # print(
+            #     f"Application method before setting the Application Detaisl state: {details.application_method} and {details.application_email}"
+            # )
 
         except Exception as e:
-            print(f"Detection failed: {e}")
+            # print(f"Detection failed: {e}")
 
             job.application_details = ApplicationDetails(
                 application_method="unknown"
             )
 
     return {"final_jobsList": jobs}
+
+def check_application_condition(state: JobSearchState) -> Literal['generate_email', 'notify_human']:
+    sends=[]
+    for job in state['final_jobsList']:
+        if(job.application_details.application_method=="email"):
+               
+                sends.append(
+                    Send('generate_email', {"job": job})
+                )
+        else:
+            
+            sends.append(
+                Send('notify_human', {"job": job})
+            )
+    return sends
+
+email_generator = llm.with_structured_output(
+    EmailContent,
+    method="json_schema",
+    strict=False
+)
+
+def generate_email(state):
+    job=state['job']
+     # Get the recipient from the detected application details
+    recipient = job.application_details.application_email
+
+    if not recipient:
+        raise ValueError(
+            f"No application email found for {job.jobTitle} inside generate email node"
+        )
+
+    prompt = f"""
+    Write a professional job application email.
+
+    JOB TITLE:
+    {job.jobTitle}
+
+    JOB DESCRIPTION:
+    {job.description or "Not provided"}
+
+    APPLICATION INSTRUCTIONS:
+    {job.application_details.instructions or "Not provided"}
+
+    IMPORTANT RULES:
+
+    1. Write a concise, natural and professional email.
+    2. Express interest in the position.
+    3. Mention that the resume is attached.
+    4. Follow any subject-line instructions provided by
+       the employer.
+    5. Do not invent qualifications, skills, experience,
+       achievements, or projects.
+    6. Do not invent a GitHub or portfolio URL.
+    7. Do not include the recipient's email in the body.
+    8. Return only the subject and email body.
+    """
+
+    email_content = email_generator.invoke(prompt)
+  
+    email_draft = {
+          "recipient": recipient,
+          "subject": email_content.subject,
+          "body": email_content.body,
+          "attachment_path": job.selected_resume_details.selected_resume_path
+      }
+  
+    print("\nEMAIL DRAFT GENERATED")
+    print("To:", email_draft["recipient"])
+    print("Subject:", email_draft["subject"])
+    print("Body:", email_draft["body"])
+    print("Attachment:", email_draft["attachment_path"])
+  
+    return {
+          "email_draft": email_draft
+      }
+
+    
+
+
+def notify_human(state):
+    job=state['job']
+    # print(job)
+    # print("The job's appliation method is not email")
+

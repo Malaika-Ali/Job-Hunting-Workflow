@@ -217,48 +217,6 @@ def remove_duplicate_jobs(state: JobSearchState) -> dict:
         "final_jobsList": unique_jobs
     }
 
-  
-
-# def recent_job_checker(
-#     published_date: str,
-#     days: int = 20
-# ) -> bool:
-
-#     if not published_date:
-#         return False
-
-#     try:
-#         published = datetime.fromisoformat(
-#             published_date.replace("Z", "+00:00")
-#         )
-
-#         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-
-#         return cutoff <= published <= datetime.now(timezone.utc)
-
-#     except (ValueError, TypeError):
-#         return False
-
-
-# job_extractor = llm.with_structured_output(JobResults)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 graph=StateGraph(JobSearchState)
 graph.add_node('job_search', job_search)
 graph.add_node('remove_duplicate_jobs', remove_duplicate_jobs)
@@ -285,4 +243,8 @@ initial_state={
 }
 
 result=workflow.invoke(initial_state)
-print(result)
+# print(result)
+for j in result['final_jobsList']:
+    print("************printing new job*******")
+    print(j)
+    print("\n\n")

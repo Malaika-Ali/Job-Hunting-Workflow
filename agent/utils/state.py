@@ -1,42 +1,25 @@
 from typing import TypedDict, Annotated, Optional, Literal
 from pydantic import BaseModel, Field
+import operator
 
 from datetime import datetime, timedelta, timezone
 
 class ApplicationDetails(BaseModel):
-    application_method: Literal[
-        "email",
-        "job_board",
-        "company_website",
-        "unknown"
-    ]= Field(
-        default="unknown",
-        description=(
-            """The primary method candidates are explicitly 
-            instructed to use when applying. If they are 
-            told to email their CV or resume, return email."""
-        )
-    )
+    application_method: Literal["email", "job_board", "company_website","unknown"]= Field(default="unknown", description=("""The primary method candidates are explicitly instructed to use when applying. If they are told to email their CV or resume, return email."""))
 
-    application_email: Optional[str] = Field(
-        default=None,
-        description=(
-            "The exact recipient email address specified "
-            "for submitting a job application."
-        )
-    )
-    application_url: Optional[str] = Field(
-        default=None,
-        description="The URL candidates are instructed to use to apply."
-    )
-    instructions: Optional[str] = Field(
-        default=None,
-        description="The application instructions from the job description."
-    )
-    evidence: Optional[str] = Field(
-        default=None,
-        description="Exact text from the job description supporting the decision."
-    )
+    application_email: Optional[str] = Field(default=None, description=("""The exact recipient email address specified for submitting a job application."""))
+
+    application_url: Optional[str] = Field(default=None, description="""The URL candidates are instructed to use to apply.""")
+
+    instructions: Optional[str] = Field(default=None, description="""The application instructions from the job description.""")
+
+    evidence: Optional[str] = Field(default=None, description="""Exact text from the job description supporting the decision.""")
+
+class SelectedResumeDetails(BaseModel):
+    selected_resume: Optional[str] =Field(default=None, description="""The resume that has been selected by the user.""")
+    selected_resume_text: Optional[str]=Field(default=None, description="""The text extracted from the resume selected for this role""")
+    selected_resume_path: Optional[str]=Field(default=None, description="""The path of the selected resume's pdf file fom this folder""")
+
 
 class JobItem(BaseModel):
     jobTitle: str
@@ -70,6 +53,9 @@ class JobItem(BaseModel):
     # is_duplicate: bool = False
     # preference_match: bool = False
     # rejection_reasons: list[str] = Field(default_factory=list)
+    selected_resume_details: SelectedResumeDetails= Field(
+        default_factory=SelectedResumeDetails
+    )
 
 class JobResults(BaseModel):
     jobs: list[JobItem]
@@ -121,6 +107,21 @@ class JobSearchState(TypedDict):
     final_jobsList: list[JobItem]
 
     resume_variants: dict[str, dict]
+
+    # selected_resume: dict
+    # selected_resume_text: str
+    # selected_resume_path: str
+
     resume_analyses: list[ResumeAnalysis]
 
+    email_drafts: Annotated[list[dict], operator.add]
+
+class EmailContent(BaseModel):
+    subject: str = Field(
+        description="A professional and relevant email subject."
+    )
+
+    body: str = Field(
+        description="The complete,short, clear and concise personalized job application email."
+    )
 

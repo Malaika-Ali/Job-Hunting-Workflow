@@ -8,15 +8,11 @@ def extract_resume_text(pdf_file):
 
     for page in reader.pages:
         text = page.extract_text()
-        # print(text)
-        # print("\n\n\n\n")
 
         if text:
             extracted_text.append(text)
 
     return "\n".join(extracted_text)
-
-# extract_resume_text("./uploaded_resumes/Malaika_Ali-Full_Stack_Developer.pdf")
 
 
 def load_resume_variants():
@@ -37,7 +33,8 @@ def load_resume_variants():
 
         extracted_resumes[role] = {
             "filename": filename,
-            "text": extract_resume_text(str(pdf_path))
+            "text": extract_resume_text(str(pdf_path)),
+            "file_path": str(pdf_path)
         }
 
     return extracted_resumes
