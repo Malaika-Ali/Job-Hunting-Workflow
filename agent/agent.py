@@ -4,9 +4,16 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from utils.state import JobSearchState
-from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, notify_human
+from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, notify_human, get_human_approval
 from utils.resume import load_resume_variants
 
+# this memory saver stores our state inside the memory/RAM
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import interrupt, Command
+
+
+# add a checkpoint for the state memory
+checkpoint=MemorySaver()
 
 graph=StateGraph(JobSearchState)
 graph.add_node('job_search', job_search)
@@ -18,20 +25,25 @@ graph.add_node('application_method_detection', application_method_detection)
 graph.add_node('generate_email', generate_email)
 # graph.add_node('get_human_approval', get_human_approval)
 graph.add_node('notify_human', notify_human)
+graph.add_node('get_human_approval', get_human_approval)
+
+
 
 graph.add_edge(START, 'job_search')
 graph.add_edge('job_search', 'remove_duplicate_jobs')
 graph.add_edge('remove_duplicate_jobs', 'select_resume')
-graph.add_edge('select_resume', 'resume_analysis')
-graph.add_edge('resume_analysis', 'application_method_detection')
-graph.add_edge('application_method_detection', END)
+# graph.add_edge('select_resume', 'resume_analysis')
+# graph.add_edge('resume_analysis', 'application_method_detection')
+graph.add_edge('select_resume', 'application_method_detection')
+
 graph.add_conditional_edges('application_method_detection', check_application_condition)
-graph.add_edge('generate_email', END)
+graph.add_edge('generate_email', 'get_human_approval')
+graph.add_edge('get_human_approval', END)
 # graph.add_edge('generate_email', 'get_human_approval')
 # graph.add_edge('get_human_approval', END)
 graph.add_edge('notify_human', END)
 
-workflow=graph.compile()
+workflow=graph.compile(checkpointer=checkpoint)
 # print(workflow)
 
 resume_variants = load_resume_variants()
@@ -46,11 +58,35 @@ initial_state={
     'skills': ['Python','Reactjs', 'Nodejs', 'MongoDB', 'Expressjs', 'PostgreSQL', 'AI Integration', 'Authentication'],
     "resume_variants": resume_variants,
     # 'skills': ['Python','LangChain', 'LangGraph', 'n8n'],
-    
+    "email_jobs": []    
   
 }
+config={"configurable": {"thread_id": "#0001"}}
+result=workflow.invoke(initial_state, config=config)
 
-result=workflow.invoke(initial_state)
+while "__interrupt__" in result:
+
+    interrupt_data = result["__interrupt__"][0].value
+
+    print("\n========== EMAIL APPROVAL ==========")
+    print("Job:", interrupt_data["job_title"])
+    print("To:", interrupt_data["recipient"])
+    print("Subject:", interrupt_data["subject"])
+    print("Body:", interrupt_data["body"])
+    print("Attachment:", interrupt_data["attachment"])
+
+    user_input = input(
+        "\nApprove this email? (yes/no): "
+    ).strip().lower()
+
+    result = workflow.invoke(
+        Command(resume={"approved": user_input}),
+        config=config
+    )
+
+print("All approval requests have been processed.")
+
+final_result = result
 # count=1
 # jobs=result['final_jobsList']
 # for j in jobs:
@@ -73,8 +109,8 @@ result=workflow.invoke(initial_state)
 #     count2+=1
 #     print("\n\n")
 
-count=0
-for j in result['final_jobsList']:
+count=1
+for j in result['email_jobs']:
     print("*******job no*******", count)
     print(j)
     count+=1

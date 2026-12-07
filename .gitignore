@@ -6,6 +6,7 @@ credentials.json
 # Credentials and secrets
 client_secret.json
 *client_secret*.json
+token.json
 
 # Ignore all files inside uploaded_resumes
 agent/uploaded_resumes/*

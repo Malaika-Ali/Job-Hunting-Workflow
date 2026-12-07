@@ -232,14 +232,14 @@ workflow=graph.compile()
 
 
 initial_state={
-    'job_title': 'Agentic AI Engineer',
-    'job_mode': 'onsite',
-    'city': 'karachi',
-    'country': 'pakistan',
+    'job_title': 'Software Engineer',
+    'job_mode': 'remote',
+    'city': 'anywhere',
+    'country': 'anywhere',
     'experience': 0,
-    'experience_level': 'internship',
-    # 'skills': ['Python','LangC', 'Nodejs', 'MongoDB', 'Expressjs', 'PostgreSQL', 'AI Integration', 'Authentication']
-    'skills': ['Python','LangChain', 'LangGraph', 'n8n']
+    'experience_level': 'Junior-level',
+    'skills': ['Reactjs', 'Nextjs','Python','LangChain', 'LangGraph','Nodejs', 'MongoDB', 'Expressjs', 'PostgreSQL', 'AI Integration', 'Authentication']
+    # 'skills': ['Python','LangChain', 'LangGraph', 'n8n']
 }
 
 result=workflow.invoke(initial_state)

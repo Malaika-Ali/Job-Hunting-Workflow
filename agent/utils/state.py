@@ -20,6 +20,14 @@ class SelectedResumeDetails(BaseModel):
     selected_resume_text: Optional[str]=Field(default=None, description="""The text extracted from the resume selected for this role""")
     selected_resume_path: Optional[str]=Field(default=None, description="""The path of the selected resume's pdf file fom this folder""")
 
+class EmailSchema(BaseModel):
+    recipient: Optional[str] =Field(default=None, description="""The email of the employer to whom we are writing the email to apply for the job as mentioned in the job description""")
+    subject: Optional[str] =Field(default=None, description="""The subject of the job application email following the instructions if there are any mentioned in the job description""")
+    body: Optional[str] =Field(default=None, description="""The actual content of the job application email.""")
+    attachment_path: Optional[str] =Field(default=None, description="""The path of the resume we have to attach with our email""")
+    approved: Optional[bool] =Field(default=None, description="""Tracks if the user has approved the generated email or not""")
+
+
 
 class JobItem(BaseModel):
     jobTitle: str
@@ -55,6 +63,10 @@ class JobItem(BaseModel):
     # rejection_reasons: list[str] = Field(default_factory=list)
     selected_resume_details: SelectedResumeDetails= Field(
         default_factory=SelectedResumeDetails
+    )
+
+    email_draft: EmailSchema=Field(
+        default_factory=EmailSchema
     )
 
 class JobResults(BaseModel):
@@ -108,13 +120,11 @@ class JobSearchState(TypedDict):
 
     resume_variants: dict[str, dict]
 
-    # selected_resume: dict
-    # selected_resume_text: str
-    # selected_resume_path: str
-
     resume_analyses: list[ResumeAnalysis]
 
-    email_drafts: Annotated[list[dict], operator.add]
+    email_jobs: Annotated[list, operator.add]
+
+    # email_drafts: Annotated[list[dict], operator.add]
 
 class EmailContent(BaseModel):
     subject: str = Field(

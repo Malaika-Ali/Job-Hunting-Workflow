@@ -1,11 +1,11 @@
-from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails
+from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails, EmailSchema
 from .tools import search_jobs
 from .llm import llm
 from .resume import select_resume_role
 import re
 from typing import Literal
 from pathlib import Path
-
+from langgraph.types import interrupt, Command
 # using Send API for dynamic routing to the nodes in the application method method check condition
 from langgraph.types import Send
 
@@ -67,11 +67,11 @@ def select_resume(state: JobSearchState)-> dict:
         resume_text = selected_resume["text"]
         resume_path= selected_resume["file_path"]
 
-        details={
-             "selected_resume" : selected_resume,
-             "selected_resume_text": resume_text,
-             "selected_resume_path": resume_path
-        }
+        # details={
+        #      "selected_resume" : selected_resume,
+        #      "selected_resume_text": resume_text,
+        #      "selected_resume_path": resume_path
+        # }
 
         job.selected_resume_details=SelectedResumeDetails(
          selected_resume = selected_resume["filename"],
@@ -79,11 +79,10 @@ def select_resume(state: JobSearchState)-> dict:
          selected_resume_path= selected_resume["file_path"]
         )
 
-        print("The selected resume details for", job.jobTitle, "is", selected_resume)
-        print("\n\n")
-        print("The resulting selected resume details object for", job.jobTitle, "is", job.selected_resume_details)
+        # print("Printing the result of select resume node before the print statement for job", job.jobTitle, "which are", job.selected_resume_details)
+        # print("\n\n\n")
 
-        return {"final_jobsList": jobs}
+    return {"final_jobsList": jobs}
 
 
 
@@ -254,7 +253,7 @@ def application_method_detection(state: JobSearchState):
 
     for job in jobs:
         prompt = f"""
-Identify how candidates should apply for this job.
+Identify how candidates should apply for this job by sending email to the mentioned email in the job decsription, by filling a google form, through a job board or through the company's website.
 
 JOB TITLE:
 {job.jobTitle}
@@ -281,7 +280,7 @@ Rules:
    "Application Process", or "How to Apply".
 
 2. If candidates are explicitly instructed to email
-   their CV, resume, or application to an email address,
+   their CV, resume, Github profile, portfolio or application to an email address and the email address is mentioned in the job description
    classify the method as email.
 
 3. Extract the exact email address and application
@@ -359,14 +358,17 @@ def generate_email(state):
             f"No application email found for {job.jobTitle} inside generate email node"
         )
 
+
+ # JOB DESCRIPTION:
+    # {job.description or "Not provided"}
+
     prompt = f"""
     Write a professional job application email.
 
     JOB TITLE:
     {job.jobTitle}
 
-    JOB DESCRIPTION:
-    {job.description or "Not provided"}
+   
 
     APPLICATION INSTRUCTIONS:
     {job.application_details.instructions or "Not provided"}
@@ -387,25 +389,40 @@ def generate_email(state):
 
     email_content = email_generator.invoke(prompt)
   
-    email_draft = {
-          "recipient": recipient,
-          "subject": email_content.subject,
-          "body": email_content.body,
-          "attachment_path": job.selected_resume_details.selected_resume_path
-      }
+    job.email_draft = EmailSchema(
+          recipient= recipient,
+          subject= email_content.subject,
+          body= email_content.body,
+          attachment_path= str(job.selected_resume_details.selected_resume_path)
+    )
   
-    print("\nEMAIL DRAFT GENERATED")
-    print("To:", email_draft["recipient"])
-    print("Subject:", email_draft["subject"])
-    print("Body:", email_draft["body"])
-    print("Attachment:", email_draft["attachment_path"])
   
     return {
-          "email_draft": email_draft
+          "email_jobs": [job]
       }
 
-    
+def get_human_approval(state: JobSearchState):
+    print("Gettinh human approval")
+    jobs = state["email_jobs"]
 
+    for job in jobs:
+        approval=interrupt({
+        "type": "approval",
+            "job_title": job.jobTitle,
+            "recipient": job.email_draft.recipient,
+            "subject": job.email_draft.subject,
+            "body": job.email_draft.body,
+            "attachment": job.email_draft.attachment_path,
+            "question": "Do you approve sending this email?",
+            "instruction": "Enter yes or no."
+    })
+        job.email_draft.approved = (
+            approval["approved"].strip().lower() == "yes"
+        )
+    return {
+        "email_jobs": jobs
+    }
+    
 
 def notify_human(state):
     job=state['job']
