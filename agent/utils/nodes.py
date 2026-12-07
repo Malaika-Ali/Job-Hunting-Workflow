@@ -8,6 +8,7 @@ from pathlib import Path
 from langgraph.types import interrupt, Command
 # using Send API for dynamic routing to the nodes in the application method method check condition
 from langgraph.types import Send
+from utils.gmail import send_gmail_message
 
 def job_search(state: JobSearchState) -> dict:
 
@@ -422,10 +423,27 @@ def get_human_approval(state: JobSearchState):
     return {
         "email_jobs": jobs
     }
+
+def send_email(state: JobSearchState):
+    jobs=state["email_jobs"]
+    sent_jobs = []
+    for job in jobs:
+        if(job.email_draft.approved==True):
+            print("Sending email for job :", job.jobTitle)
+            result = send_gmail_message(job.email_draft)
+            print("Email sent successfully!")
+            print("Gmail Message ID:", result["id"])
+
+            job.email_draft.sent_email=True
+    
+    return {
+        "email_jobs": jobs
+    }
     
 
 def notify_human(state):
     job=state['job']
     # print(job)
     # print("The job's appliation method is not email")
+    
 

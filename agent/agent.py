@@ -4,7 +4,7 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from utils.state import JobSearchState
-from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, notify_human, get_human_approval
+from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, notify_human, get_human_approval, send_email
 from utils.resume import load_resume_variants
 
 # this memory saver stores our state inside the memory/RAM
@@ -26,6 +26,7 @@ graph.add_node('generate_email', generate_email)
 # graph.add_node('get_human_approval', get_human_approval)
 graph.add_node('notify_human', notify_human)
 graph.add_node('get_human_approval', get_human_approval)
+graph.add_node('send_email', send_email)
 
 
 
@@ -38,7 +39,8 @@ graph.add_edge('select_resume', 'application_method_detection')
 
 graph.add_conditional_edges('application_method_detection', check_application_condition)
 graph.add_edge('generate_email', 'get_human_approval')
-graph.add_edge('get_human_approval', END)
+graph.add_edge('get_human_approval', 'send_email')
+graph.add_edge('send_email', END)
 # graph.add_edge('generate_email', 'get_human_approval')
 # graph.add_edge('get_human_approval', END)
 graph.add_edge('notify_human', END)
