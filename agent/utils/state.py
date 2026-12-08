@@ -123,9 +123,9 @@ class JobSearchState(TypedDict):
 
     resume_analyses: list[ResumeAnalysis]
 
-    email_jobs: Annotated[list, operator.add]
-
-    # email_drafts: Annotated[list[dict], operator.add]
+    email_jobs: Annotated[list[JobItem], operator.add]
+    approved_email_jobs: list[JobItem]
+    sent_email_jobs: list[JobItem]
 
 class EmailContent(BaseModel):
     subject: str = Field(

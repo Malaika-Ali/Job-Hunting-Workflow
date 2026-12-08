@@ -351,6 +351,7 @@ email_generator = llm.with_structured_output(
 
 def generate_email(state):
     job=state['job']
+    
      # Get the recipient from the detected application details
     recipient = job.application_details.application_email
 
@@ -386,6 +387,7 @@ def generate_email(state):
     6. Do not invent a GitHub or portfolio URL.
     7. Do not include the recipient's email in the body.
     8. Return only the subject and email body.
+    9. Add my name as "Malaika Ali" wherever needed.
     """
 
     email_content = email_generator.invoke(prompt)
@@ -421,11 +423,11 @@ def get_human_approval(state: JobSearchState):
             approval["approved"].strip().lower() == "yes"
         )
     return {
-        "email_jobs": jobs
+        "approved_email_jobs": jobs
     }
 
 def send_email(state: JobSearchState):
-    jobs=state["email_jobs"]
+    jobs = state["approved_email_jobs"]
     sent_jobs = []
     for job in jobs:
         if(job.email_draft.approved==True):
@@ -434,10 +436,11 @@ def send_email(state: JobSearchState):
             print("Email sent successfully!")
             print("Gmail Message ID:", result["id"])
 
-            job.email_draft.sent_email=True
+            job.email_draft.email_sent=True
+            sent_jobs.append(job)
     
     return {
-        "email_jobs": jobs
+         "sent_email_jobs": sent_jobs
     }
     
 
