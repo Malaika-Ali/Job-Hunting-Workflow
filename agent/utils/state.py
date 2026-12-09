@@ -96,10 +96,6 @@ class ResumeAnalysis(BaseModel):
         description="Whether meaningful improvements to the resume are possible"
     )
 
-    tailoring_reason: str = Field(
-        description="Brief explanation of why tailoring is or isn't needed"
-    )
-
     tailored_resume_content: Optional[str] = Field(
         default=None,
         description="Revised resume content, only when tailoring is recommended"
@@ -109,7 +105,6 @@ class ResumeAnalysis(BaseModel):
 class JobSearchState(TypedDict):
     job_title: str
     job_mode: str
-    # job_location: str
     city: str
     country: str
     experience: int
@@ -123,9 +118,12 @@ class JobSearchState(TypedDict):
 
     resume_analyses: list[ResumeAnalysis]
 
+    manual_application_jobs: Annotated[list[JobItem], operator.add]
+
     email_jobs: Annotated[list[JobItem], operator.add]
     approved_email_jobs: list[JobItem]
     sent_email_jobs: list[JobItem]
+
 
 class EmailContent(BaseModel):
     subject: str = Field(
