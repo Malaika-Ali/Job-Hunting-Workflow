@@ -25,6 +25,7 @@ class EmailSchema(BaseModel):
     subject: Optional[str] =Field(default=None, description="""The subject of the job application email following the instructions if there are any mentioned in the job description""")
     body: Optional[str] =Field(default=None, description="""The actual content of the job application email.""")
     attachment_path: Optional[str] =Field(default=None, description="""The path of the resume we have to attach with our email""")
+    edit_requested:  Optional[bool] =Field(default=None, description="""Tracks if the user has requested to edit the email generated in the previous node""")
     approved: Optional[bool] =Field(default=None, description="""Tracks if the user has approved the generated email or not""")
     email_sent: Optional[bool] =Field(default=None, description="""Tracks if the email has been sent to the user or not""")
 
@@ -121,6 +122,7 @@ class JobSearchState(TypedDict):
     manual_application_jobs: Annotated[list[JobItem], operator.add]
 
     email_jobs: Annotated[list[JobItem], operator.add]
+    reviewed_email_jobs: list[JobItem]
     approved_email_jobs: list[JobItem]
     sent_email_jobs: list[JobItem]
 

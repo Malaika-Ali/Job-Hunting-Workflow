@@ -354,16 +354,66 @@ def generate_email(state):
           subject= email_content.subject,
           body= email_content.body,
           attachment_path= str(job.selected_resume_details.selected_resume_path)
-    )
-  
-  
+    ) 
     return {
           "email_jobs": [job]
       }
 
-def get_human_approval(state: JobSearchState):
-    print("Gettinh human approval")
+def review_email(state: JobSearchState):
+
     jobs = state["email_jobs"]
+
+    for job in jobs:
+
+        response = interrupt({
+            "type": "email_review",
+            "job_title": job.jobTitle,
+            "subject": job.email_draft.subject,
+            "body": job.email_draft.body,
+            "question": "Would you like to edit this email?",
+            "options": ["yes", "no"]
+        })
+
+        edit_requested = response["edit_requested"]
+
+        if isinstance(edit_requested, str):
+            edit_requested = edit_requested.strip().lower() == "yes"
+
+        if edit_requested:
+
+            edit_details = interrupt({
+                "type": "email_edit",
+                "job_title": job.jobTitle,
+                "question": "What changes would you like to make?",
+                "current_subject": job.email_draft.subject,
+                "current_body": job.email_draft.body
+            })
+
+            edit_prompt = f"""
+            Revise this job application email according to the user's
+            instructions.
+
+            Current subject: {job.email_draft.subject}
+            Current body: {job.email_draft.body}
+
+            User's requested changes: {edit_details["instructions"]}
+
+            Preserve factual accuracy. Do not invent qualifications,
+            skills, or experience.
+            """
+
+            new_email_content = email_generator.invoke(edit_prompt)
+
+            job.email_draft.subject = new_email_content.subject
+            job.email_draft.body = new_email_content.body
+
+    return {
+        "reviewed_email_jobs": jobs
+    }
+
+
+def get_human_approval(state: JobSearchState):
+    jobs = state["reviewed_email_jobs"]
 
     for job in jobs:
         approval=interrupt({
