@@ -25,7 +25,6 @@ class EmailSchema(BaseModel):
     subject: Optional[str] =Field(default=None, description="""The subject of the job application email following the instructions if there are any mentioned in the job description""")
     body: Optional[str] =Field(default=None, description="""The actual content of the job application email.""")
     attachment_path: Optional[str] =Field(default=None, description="""The path of the resume we have to attach with our email""")
-    edit_requested:  Optional[bool] =Field(default=None, description="""Tracks if the user has requested to edit the email generated in the previous node""")
     approved: Optional[bool] =Field(default=None, description="""Tracks if the user has approved the generated email or not""")
     email_sent: Optional[bool] =Field(default=None, description="""Tracks if the email has been sent to the user or not""")
 
@@ -35,12 +34,6 @@ class JobItem(BaseModel):
     jobTitle: str
     company: Optional[str] = None
 
-    # experience_level: Optional[str] = None
-    # required_experience: Optional[int] = None
-
-    # required_skills: list[str] = Field(default_factory=list)
-
-    # job_mode: Optional[str] = None
     job_location: Optional[str] = None
     country: Optional[str] = None
 
@@ -59,10 +52,7 @@ class JobItem(BaseModel):
     application_details: ApplicationDetails = Field(
         default_factory=ApplicationDetails
     )
-    # Validation information
-    # is_duplicate: bool = False
-    # preference_match: bool = False
-    # rejection_reasons: list[str] = Field(default_factory=list)
+
     selected_resume_details: SelectedResumeDetails= Field(
         default_factory=SelectedResumeDetails
     )

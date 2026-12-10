@@ -166,3 +166,12 @@ for j in result['manual_application_jobs']:
     print(j)
     count+=1
     print("\n\n\n")
+
+print("******* JOBS")
+count=1
+for j in result['jobsList']:
+    print("*******job no*******", count)
+    print(j)
+    count+=1
+    print("\n\n\n")
+
