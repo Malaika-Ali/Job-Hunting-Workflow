@@ -4,6 +4,43 @@ import operator
 
 from datetime import datetime, timedelta, timezone
 
+class ResumeSkillGroup(BaseModel):
+    category: str
+    skills: list[str] = Field(default_factory=list)
+
+
+class ResumeExperienceItem(BaseModel):
+    organization: str
+    dates: Optional[str] = None
+    role: str
+    location: Optional[str] = None
+    bullets: list[str] = Field(default_factory=list)
+
+
+class ResumeProjectItem(BaseModel):
+    name: str
+    technologies: list[str] = Field(default_factory=list)
+    status: Optional[str] = None
+    links: list[str] = Field(default_factory=list)
+    bullets: list[str] = Field(default_factory=list)
+
+
+class ResumeEducationItem(BaseModel):
+    institution: str
+    dates: Optional[str] = None
+    degree: Optional[str] = None
+    details: Optional[str] = None
+
+class TailoredResumeContent(BaseModel):
+    name: str
+    contact_line: Optional[str] = None
+    summary: str
+
+    technical_skills: list[ResumeSkillGroup] = Field(default_factory=list)
+    experience: list[ResumeExperienceItem] = Field(default_factory=list)
+    projects: list[ResumeProjectItem] = Field(default_factory=list)
+    education: list[ResumeEducationItem] = Field(default_factory=list)
+
 class ApplicationDetails(BaseModel):
     application_method: Literal["email", "job_board", "company_website","unknown"]= Field(default="unknown", description=("""The primary method candidates are explicitly instructed to use when applying. If they are told to email their CV or resume, return email."""))
 
@@ -87,10 +124,19 @@ class ResumeAnalysis(BaseModel):
         description="Whether meaningful improvements to the resume are possible"
     )
 
-    tailored_resume_content: Optional[str] = Field(
-        default=None,
-        description="Revised resume content, only when tailoring is recommended"
-    )
+    # tailored_resume_content: Optional[str] = Field(
+    #     default=None,
+    #     description="Revised resume content, only when tailoring is recommended"
+    # )
+
+    tailored_resume_content: Optional[TailoredResumeContent] = None
+
+
+class JobResumeAnalysis(BaseModel):
+    job_url: str
+    job_title: str
+    analysis: Optional[ResumeAnalysis] = None
+    error: Optional[str] = None
 
 
 class JobSearchState(TypedDict):
@@ -107,7 +153,7 @@ class JobSearchState(TypedDict):
 
     resume_variants: dict[str, dict]
 
-    resume_analyses: list[ResumeAnalysis]
+    resume_analyses: list[JobResumeAnalysis]
 
     manual_application_jobs: Annotated[list[JobItem], operator.add]
 
@@ -125,4 +171,16 @@ class EmailContent(BaseModel):
     body: str = Field(
         description="The complete,short, clear and concise personalized job application email."
     )
+
+
+
+
+
+
+
+
+
+    
+
+
 

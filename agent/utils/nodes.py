@@ -1,4 +1,4 @@
-from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails, EmailSchema
+from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails, EmailSchema, JobResumeAnalysis
 from .tools import search_jobs
 from .llm import llm
 from .resume import select_resume_role
@@ -11,6 +11,11 @@ from langgraph.types import Send
 from utils.gmail import send_gmail_message, send_notification_email
 
 import os
+
+from .resume_pdf import (
+    generate_resume_pdf,
+    format_resume_as_text
+)
 
 def job_search(state: JobSearchState) -> dict:
 
@@ -130,27 +135,166 @@ def resume_analysis(state: JobSearchState) -> dict:
         try:
             analysis = resume_analyzer.invoke(prompt)
 
-            analyses.append({
-                "job_title": job.jobTitle,
-                # "job_url": job.job_url,
-                # "selected_resume": selected_resume["filename"],
-                "analysis": analysis
-            })
-
+            analyses.append(
+               JobResumeAnalysis(
+               job_url=job.job_url,
+               job_title=job.jobTitle,
+               analysis=analysis ))
         except Exception as e:
             # print(f"Analysis failed for: {job.jobTitle}")
             # print(f"Error: {e}")
-            analyses.append({
-        "job_title": job.jobTitle,
-        # "job_url": job.job_url,
-        # "selected_resume": selected_resume,
-        "analysis": None,
-        "error": str(e)})
+            analyses.append(
+              JobResumeAnalysis(
+              job_url=job.job_url,
+              job_title=job.jobTitle,
+              analysis=None,
+              error=str(e)))
             continue
         
     return {
         "resume_analyses": analyses
     }
+
+def review_tailored_resumes(state: JobSearchState) -> dict:
+
+    jobs = state["final_jobsList"]
+
+    # Connect each analysis with its corresponding job.
+    analyses_by_url = {
+        item.job_url: item.analysis
+        for item in state["resume_analyses"]
+        if item.analysis is not None
+    }
+
+    candidates = []
+
+    for job in jobs:
+
+        analysis = analyses_by_url.get(job.job_url)
+
+        if not analysis:
+            continue
+
+        if not analysis.should_tailor_resume:
+            continue
+
+        if not analysis.tailored_resume_content:
+            continue
+
+        candidates.append({
+            "job": job,
+            "analysis": analysis
+        })
+
+    # Nothing requires human review.
+    if not candidates:
+        return {}
+
+    # Prepare one review request containing all eligible jobs.
+    review_payload = []
+
+    for candidate in candidates:
+
+        job = candidate["job"]
+        analysis = candidate["analysis"]
+
+        review_payload.append({
+            "job_url": job.job_url,
+            "job_title": job.jobTitle,
+            # "company": job.company,
+            # "reason": analysis.tailoring_reason,
+            "missing_requirements": analysis.missing_requirements,
+            "tailored_resume": (
+                analysis.tailored_resume_content.model_dump()
+            )
+        })
+
+    # Pause and collect all decisions in one interrupt.
+    response = interrupt({
+        "type": "resume_review",
+        "question": "Review the tailored resumes and decide which ones to use.",
+        "jobs": review_payload
+    })
+
+    decisions = response["decisions"]
+
+    # Generate PDFs only for approved resumes.
+    for candidate in candidates:
+
+        job = candidate["job"]
+        analysis = candidate["analysis"]
+
+        decision = decisions.get(job.job_url, "no")
+
+        if isinstance(decision, bool):
+            approved = decision
+        else:
+            approved = str(decision).strip().lower() == "yes"
+
+        if not approved:
+            print(
+                f"Keeping original resume for: {job.jobTitle}"
+            )
+            continue
+
+        details = job.selected_resume_details
+
+        tailored_content = analysis.tailored_resume_content
+
+        pdf_path = generate_resume_pdf(
+            resume=tailored_content,
+            job_url=job.job_url,
+            job_title=job.jobTitle
+        )
+
+        # Replace the existing resume details.
+        details.selected_resume = Path(pdf_path).name
+
+        details.selected_resume_text = format_resume_as_text(
+            tailored_content
+        )
+
+        details.selected_resume_path = pdf_path
+
+        print(
+            f"Tailored resume generated for: {job.jobTitle}"
+        )
+
+    return {
+        "final_jobsList": jobs
+    }
+
+
+def generate_tailored_resumes(state: JobSearchState):
+
+    analyses_by_url = {
+        item.job_url: item.analysis
+        for item in state["resume_analyses"]
+    }
+
+    jobs = state["final_jobsList"]
+
+    for job in jobs:
+
+        details = job.selected_resume_details
+
+        if details.use_tailored_resume:
+
+            analysis = analyses_by_url.get(job.job_url)
+
+            pdf_path = generate_resume_pdf(
+                analysis.tailored_resume_content,
+                details.selected_resume
+            )
+
+            details.tailored_resume_path = pdf_path
+            details.application_resume_path = pdf_path
+
+        else:
+            details.application_resume_path = details.selected_resume_path
+
+    return {"final_jobsList": jobs}
+
 
 application_detector = llm.with_structured_output(
     ApplicationDetails,

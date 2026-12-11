@@ -4,12 +4,13 @@ from langgraph.graph.message import add_messages
 from langgraph.checkpoint.memory import MemorySaver
 
 from utils.state import JobSearchState
-from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, review_email, notify_human, get_human_approval, send_email, collect_manual_application_jobs
+from utils.nodes import job_search,remove_duplicate_jobs, resume_analysis, application_method_detection, select_resume,check_application_condition, generate_email, review_email, notify_human, get_human_approval, send_email, collect_manual_application_jobs, review_tailored_resumes
 from utils.resume import load_resume_variants
 
 # this memory saver stores our state inside the memory/RAM
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt, Command
+import json
 
 
 # add a checkpoint for the state memory
@@ -27,6 +28,8 @@ graph.add_node('collect_manual_application_jobs', collect_manual_application_job
 graph.add_node('notify_human', notify_human)
 graph.add_node('get_human_approval', get_human_approval)
 graph.add_node('send_email', send_email)
+graph.add_node("review_tailored_resumes", review_tailored_resumes
+)
 
 
 
@@ -34,7 +37,8 @@ graph.add_edge(START, 'job_search')
 graph.add_edge('job_search', 'remove_duplicate_jobs')
 graph.add_edge('remove_duplicate_jobs', 'select_resume')
 graph.add_edge('select_resume', 'resume_analysis')
-graph.add_edge('resume_analysis', 'application_method_detection')
+graph.add_edge('resume_analysis', 'review_tailored_resumes')
+graph.add_edge('review_tailored_resumes', 'application_method_detection')
 graph.add_conditional_edges('application_method_detection', check_application_condition)
 graph.add_edge('generate_email', 'review_email')
 graph.add_edge('review_email', 'get_human_approval')
@@ -65,49 +69,85 @@ initial_state={
 config={"configurable": {"thread_id": "#0001"}}
 result=workflow.invoke(initial_state, config=config)
 
+
+
+
 while "__interrupt__" in result:
 
     interrupt_data = result["__interrupt__"][0].value
+    interrupt_type = interrupt_data["type"]
 
-    print("\n========== EMAIL REVIEW ==========")
-    print("Job:", interrupt_data["job_title"])
-    print("Subject:", interrupt_data.get("subject", ""))
-    print("Body:", interrupt_data.get("body", ""))
+    if interrupt_type == "resume_review":
 
-    if interrupt_data["type"] == "email_review":
+        decisions = {}
+
+        for item in interrupt_data["jobs"]:
+
+            print("\n" + "=" * 60)
+            print("JOB:", item["job_title"])
+
+            print("\nMISSING REQUIREMENTS:")
+            for requirement in item["missing_requirements"]:
+                print("-", requirement)
+
+            print("\nTAILORED RESUME:")
+            print(json.dumps(item["tailored_resume"], indent=2))
+
+            answer = input(
+                "\nUse this tailored resume? (yes/no): "
+            ).strip().lower()
+
+            decisions[item["job_url"]] = answer
+
+        resume_value = {"decisions": decisions}
+
+    elif interrupt_type == "email_review":
+
+        print("\n========== EMAIL REVIEW ==========")
+        print("Job:", interrupt_data["job_title"])
+        print("Subject:", interrupt_data.get("subject", ""))
+        print("Body:", interrupt_data.get("body", ""))
 
         user_input = input(
             "\nWould you like to edit this email? (yes/no): "
         ).strip().lower()
 
-        resume_value = {
-            "edit_requested": user_input
-        }
+        resume_value = {"edit_requested": user_input}
 
-    elif interrupt_data["type"] == "email_edit":
+    elif interrupt_type == "email_edit":
+
+        print("\n========== EMAIL EDIT ==========")
+        print("Job:", interrupt_data["job_title"])
+        print("Current subject:", interrupt_data.get("subject", ""))
+        print("Current body:", interrupt_data.get("body", ""))
 
         user_input = input(
             "\nWhat changes would you like to make? "
         ).strip()
 
-        resume_value = {
-            "instructions": user_input
-        }
+        resume_value = {"instructions": user_input}
 
-    elif interrupt_data["type"] == "approval":
+    elif interrupt_type == "approval":
+
+        print("\n========== EMAIL APPROVAL ==========")
+        print("Job:", interrupt_data["job_title"])
+        print("Subject:", interrupt_data.get("subject", ""))
+        print("Body:", interrupt_data.get("body", ""))
 
         user_input = input(
             "\nApprove this email? (yes/no): "
         ).strip().lower()
 
-        resume_value = {
-            "approved": user_input
-        }
+        resume_value = {"approved": user_input}
+
+    else:
+        raise ValueError(f"Unknown interrupt type: {interrupt_type}")
 
     result = workflow.invoke(
         Command(resume=resume_value),
         config=config
     )
+
 
 print("All approval requests have been processed.")
 
@@ -142,34 +182,34 @@ final_result = result
 #     count+=1
 #     print("\n\n\n")
 
-print("******* REVIEWED EMAIL JOBS")
-count=1
-for j in result['reviewed_email_jobs']:
-    print("*******job no*******", count)
-    print(j)
-    count+=1
-    print("\n\n\n")
+# print("******* REVIEWED EMAIL JOBS")
+# count=1
+# for j in result['reviewed_email_jobs']:
+#     print("*******job no*******", count)
+#     print(j)
+#     count+=1
+#     print("\n\n\n")
 
 
-print("******* APPROVED EMAIL JOBS")
-count=1
-for j in result['approved_email_jobs']:
-    print("*******job no*******", count)
-    print(j)
-    count+=1
-    print("\n\n\n")
+# print("******* APPROVED EMAIL JOBS")
+# count=1
+# for j in result['approved_email_jobs']:
+#     print("*******job no*******", count)
+#     print(j)
+#     count+=1
+#     print("\n\n\n")
 
-print("******* MANUAL EMAIL JOBS")
-count=1
-for j in result['manual_application_jobs']:
-    print("*******job no*******", count)
-    print(j)
-    count+=1
-    print("\n\n\n")
+# print("******* MANUAL EMAIL JOBS")
+# count=1
+# for j in result['manual_application_jobs']:
+#     print("*******job no*******", count)
+#     print(j)
+#     count+=1
+#     print("\n\n\n")
 
-print("******* JOBS")
+print("******* JOBS RESUME ANALYSES")
 count=1
-for j in result['jobsList']:
+for j in result['resume_analyses']:
     print("*******job no*******", count)
     print(j)
     count+=1

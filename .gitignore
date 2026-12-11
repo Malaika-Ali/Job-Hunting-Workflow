@@ -10,6 +10,7 @@ token.json
 
 # Ignore all files inside uploaded_resumes
 agent/uploaded_resumes/*
+agent/generated_resumes/*.pdf
 
 # Keep the folder in Git using its placeholder
 !agent/uploaded_resumes/.gitkeep

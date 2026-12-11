@@ -14,9 +14,9 @@ from tavily import TavilyClient
 from exa_py import Exa
 from datetime import datetime, timedelta, timezone
 
-tavily = TavilyClient(
-    api_key=os.getenv("TAVILY_API_KEY")
-)
+# tavily = TavilyClient(
+#     api_key=os.getenv("TAVILY_API_KEY")
+# )
 
 load_dotenv()
 _=load_dotenv(find_dotenv())
