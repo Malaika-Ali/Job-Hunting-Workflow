@@ -1,4 +1,4 @@
-from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails, EmailSchema, JobResumeAnalysis
+from .state import JobSearchState, ResumeAnalysis,ResumeSuggestion, ApplicationDetails, EmailContent, SelectedResumeDetails, EmailSchema, JobResumeAnalysis, ResumeProjectItem
 from .tools import search_jobs
 from .llm import llm
 from .resume import select_resume_role
@@ -241,10 +241,32 @@ def review_tailored_resumes(state: JobSearchState) -> dict:
 
         tailored_content = analysis.tailored_resume_content
 
+        PROJECT_LINKS = {
+    "Habitrea AI": {
+        "github_url": "https://github.com/Malaika-Ali/productivity-web-app-Nextjs.git",
+        "live_demo_url": "https://habitreaai.vercel.app/"
+    },
+    "E-Commerce Platform": {
+        "github_url": "https://github.com/Malaika-Ali/MERN-Stack-Ecommerce-Website.git",
+        "live_demo_url": "https://mern-stack-ecommerce-website-frontend-flax.vercel.app/"
+    },
+    "Industrial Motors Health Dashboard": {
+        "github_url": "https://github.com/Malaika-Ali/Dashboard.git",
+        "live_demo_url": "https://motorshealthmonitoringdashboard.vercel.app/"
+    }
+}
+        for project in tailored_content.projects:
+            links = PROJECT_LINKS.get(project.name)
+
+            if links:
+               project.github_url = links["github_url"]
+               project.live_demo_url = links["live_demo_url"]
+
         pdf_path = generate_resume_pdf(
             resume=tailored_content,
             job_url=job.job_url,
-            job_title=job.jobTitle
+            job_title=job.jobTitle,
+            company=job.company
         )
 
         # Replace the existing resume details.

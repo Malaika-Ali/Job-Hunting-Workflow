@@ -4,6 +4,17 @@ import operator
 
 from datetime import datetime, timedelta, timezone
 
+
+class ResumeProjectItem(BaseModel):
+    name: str
+    technologies: list[str] = Field(default_factory=list)
+    status: Optional[str] = None
+    github_url: Optional[str] = None
+    live_demo_url: Optional[str] = None
+    links: list[str] = Field(default_factory=list)
+    bullets: list[str] = Field(default_factory=list)
+
+
 class ResumeSkillGroup(BaseModel):
     category: str
     skills: list[str] = Field(default_factory=list)
@@ -14,14 +25,6 @@ class ResumeExperienceItem(BaseModel):
     dates: Optional[str] = None
     role: str
     location: Optional[str] = None
-    bullets: list[str] = Field(default_factory=list)
-
-
-class ResumeProjectItem(BaseModel):
-    name: str
-    technologies: list[str] = Field(default_factory=list)
-    status: Optional[str] = None
-    links: list[str] = Field(default_factory=list)
     bullets: list[str] = Field(default_factory=list)
 
 
@@ -171,7 +174,6 @@ class EmailContent(BaseModel):
     body: str = Field(
         description="The complete,short, clear and concise personalized job application email."
     )
-
 
 
 

@@ -214,5 +214,3 @@ for j in result['resume_analyses']:
     print(j)
     count+=1
     print("\n\n\n")
-
-print("ok")

@@ -1,1 +1,2 @@
 # Job-Hunting-Workflow
+This is an AI powered job hunting workflow that automates the job discovery, generates tailored resume according to the job discovery or chosses to select one of my uploaded resume variants depending on the resume matching with the description, reads the job description and detects if the application method is by sending email then it drafts and email and sends it to the mentioned mail address after getting human approval, else escalates the workflow to the human.
