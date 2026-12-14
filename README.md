@@ -53,3 +53,55 @@ Some of the most valuable concepts I explored were:
 - Managing external side effects through Gmail integration.
 
 - Understanding checkpointing, recovery, and reliability challenges.
+
+## Getting Started
+- Python 3.10 or later
+- Groq API key
+- Exa API key
+- Google Cloud project with Gmail API enabled
+- Google OAuth credentials for Gmail access
+
+### 1. Clone the Repository
+git clone https://github.com/Malaika-Ali/Job-Hunting-Workflow.git
+
+### 2. Create a Virtual Environment
+Using Conda:
+conda create -n job-hunter python=3.11
+conda activate job-hunter
+
+### 3. Install Dependencies
+pip install -r requirements.txt
+
+### 4. Configure Environment Variables
+Create a .env file in the project root:
+
+GROQ_API_KEY=your_groq_api_key
+EXA_API_KEY=your_exa_api_key
+
+USER_EMAIL=your_email@example.com
+
+### 5. Add Resume Variants
+Place your resume PDF files inside the uploaded_resumes directory.
+
+These resume variants are used by the workflow to select a suitable starting point for each job opportunity.
+
+### 6. Configure Gmail API
+- To enable sending application emails:
+- Create a project in Google Cloud Console.
+- Enable the Gmail API.
+- Configure the OAuth consent screen.
+- Add your Google account as a test user if the application is in testing mode.
+- Create OAuth credentials for a Desktop application.
+- Download the OAuth client credentials as client_secret.json.
+- Place the credentials in the root folder and GMAIL keys in the .env file as: 
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+
+### 7. Run the Workflow
+In Terminal:
+python ./agent/agent.py
+
+On Web:
+streamlit run app.py
+
+The workflow requires Gmail authorization for sending emails.
