@@ -1,6 +1,11 @@
 # Job-Hunting-Workflow
 This is an AI powered job hunting workflow that automates the job discovery, generates tailored resume according to the job discovery or chosses to select one of my uploaded resume variants depending on the resume matching with the description, reads the job description and detects if the application method is email then it drafts an email and sends it to the mentioned mail address after getting human approval, else escalates the workflow to the human.
 
+## What Problem Does It Solve?
+The job application process is very time-consuming, energy-draining and repetitive. Job seekers search across multiple platforms, identify relevant opportunities, evaluate job requirements against their skills and experience, tailor their resumes, and follow different application procedures for each company. Managing these tasks manually can become overwhelming, leading to missed opportunities, inefficient applications, and wasted time.
+
+The goal of this project is to build an Agentic AI-powered job application assistant that streamlines this process by autonomously discovering relevant job opportunities, analyzing candidate-job compatibility, selecting and tailoring resumes, identifying application methods, and preparing email applications for submission. It also incorporates Human-in-the-Loop approval to ensure users retain control over important actions, such as selecting to either stay with their own created resume or go with the LLM generated resume and before sending application emails.
+
 ## How Does It Work?
 - ### Job Discovery: 
 The workflow takes our job preferences(such as job title, city, country, work mode, experience level, and skills) and available resume variants as its initial state, then it searches for the relevant job opportunities over the web using Exa API. 
@@ -25,3 +30,26 @@ Requires human approval before an application email is sent through Gmail.
 - ### Manual Application Notifications:
 Notifies the user on their gmail about opportunities that require applying through another platform instead of sending an email.
 
+## What I Learned
+
+Building this project helped me understand that agentic AI development involves much more than connecting an LLM to a few tools.
+
+Some of the most valuable concepts I explored were:
+
+- Designing stateful workflows with LangGraph.
+
+- Breaking complex processes into modular nodes.
+
+- Managing shared state and concurrent updates.
+
+- Using Send API for parallel job processing.
+
+- Implementing conditional routing.
+
+- Handling structured LLM outputs with Pydantic.
+
+- Designing human-in-the-loop workflows with interrupts.
+
+- Managing external side effects through Gmail integration.
+
+- Understanding checkpointing, recovery, and reliability challenges.

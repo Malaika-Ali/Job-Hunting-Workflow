@@ -8,13 +8,11 @@ from pathlib import Path
 from langgraph.types import interrupt
 # using Send API for dynamic routing to the nodes in the application method method check condition
 from langgraph.types import Send
-from utils.gmail import send_gmail_message, send_notification_email
+from .gmail import send_gmail_message, send_notification_email
 
 import os
 
-from .resume_pdf import (
-    generate_resume_pdf,
-    format_resume_as_text
+from .resume_pdf import (generate_resume_pdf, format_resume_as_text
 )
 
 def job_search(state: JobSearchState) -> dict:
